@@ -160,9 +160,11 @@ st.markdown("""
     [data-testid="stBottom"] > div {
         background: transparent !important;
     }
-    [data-testid="stChatInput"] {
-        background-color: rgba(30, 41, 59, 0.92) !important;
-        border: 1px solid rgba(139, 92, 246, 0.4) !important;
+    [data-testid="stChatInput"],
+    [data-testid="stChatInput"] > div,
+    [data-testid="stChatInput"] div[data-baseweb="base-input"] {
+        background-color: #1e293b !important;
+        border-color: rgba(139, 92, 246, 0.45) !important;
         border-radius: 14px !important;
     }
     [data-testid="stChatInput"] textarea {
@@ -295,3 +297,4 @@ if user_prompt:
             if launched:
                 st.toast(f"🎮 {launched} 게임을 실행했습니다!")
     st.session_state.chat_history.append({"role": "assistant", "content": reply})
+

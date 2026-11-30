@@ -74,7 +74,7 @@ def run_classification_workflow(scanned_items: list[dict]) -> list[dict]:
     prompt = f"""
     다음은 사용자의 Windows 바탕화면에서 스캔된 바로가기 아이콘 이름 목록입니다.
     각 항목을 분석하여:
-    1. 실제 PC 게임인지 판별하세요(is_game). 게임이 아닌 유틸리티, 폴더, 웹 브라우저, 순수 런처(Steam, Epic 등)는 False로 분류하세요. (단, Minecraft Launcher처럼 단일 게임을 바로 실행하는 런처는 True로 분류하세요.)
+    1. 실제 PC 게임인지 판별하세요(is_game). 게임이 아닌 유틸리티, 폴더, 웹 브라우저, 순수 게임 런처/플랫폼(Steam, Epic Games Launcher, Google Play Games, Battle.net, Riot Client, EA App, Ubisoft Connect 등)은 반드시 False로 분류하세요. (단, Minecraft Launcher처럼 단일 게임을 바로 실행하는 런처는 True로 분류하세요.)
     2. 게임이 맞다면 정식 게임명(official_title)에서 '- 복사본', '바로 가기' 등을 제거하고 깔끔한 정식 명칭으로 정리하세요.
     3. 대표 장르, 해시태그 3개, 매력적인 1줄 요약을 작성하세요.
 
@@ -152,3 +152,4 @@ def ask_gaming_agent(user_query: str, installed_games: list[dict], launch_callba
     )
 
     return response.text, launched_game_name
+

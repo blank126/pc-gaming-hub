@@ -12,14 +12,12 @@ from PIL import Image
 
 
 def clean_shortcut_name(raw_name: str) -> str:
-    """파일명 끝의 '- 복사본', '- Copy', '바로 가기' 등 불필요한 접미사를 제거합니다."""
     cleaned = re.sub(r"\s*-\s*(복사본|Copy)(\s*\(\d+\))?$", "", raw_name, flags=re.IGNORECASE)
     cleaned = re.sub(r"\s*-\s*바로\s*가기$", "", cleaned)
     return cleaned.strip()
 
 
 def parse_url_file(url_path: str) -> tuple[str, str, int]:
-    """Steam/Epic .url 파일에서 실행 URL과 IconFile 경로, IconIndex를 파싱합니다."""
     target_url = ""
     icon_file = ""
     icon_index = 0
@@ -44,11 +42,7 @@ def parse_url_file(url_path: str) -> tuple[str, str, int]:
 
 
 def extract_icon_base64(icon_source_path: str, icon_index: int = 0) -> str:
-    """로컬 exe 또는 ico 파일에서 고해상도 아이콘을 빠르게 추출합니다."""
-    if not icon_source_path:
-        return ""
-    # 로컬 드라이브(C:, D:, E:, F: 등)가 아닌 네트워크/URL 경로는 즉시 스킵
-    if not re.match(r"^[a-zA-Z]:\\", icon_source_path):
+    if not icon_source_path or not re.match(r"^[a-zA-Z]:\\", icon_source_path):
         return ""
     try:
         if not os.path.isfile(icon_source_path):
@@ -94,66 +88,77 @@ def extract_icon_base64(icon_source_path: str, icon_index: int = 0) -> str:
 
 
 def scan_desktop_shortcuts() -> list[dict]:
-    """사용자 및 공용 바탕화면의 .lnk / .url 바로가기를 스캔하고 아이콘까지 추출합니다."""
+    """바탕화면 및 Windows 시작 메뉴(Programs)의 게임 바로가기를 통합 스캔합니다."""
     pythoncom.CoInitialize()
     try:
-        desktop_dirs = list({
-            os.path.join(os.path.expanduser("~"), "Desktop"),
-            os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop"),
-            os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Desktop"),
+        user_home = os.path.expanduser("~")
+        public_dir = os.environ.get("PUBLIC", r"C:\Users\Public")
+        appdata = os.environ.get("APPDATA", "")
+        programdata = os.environ.get("PROGRAMDATA", r"C:\ProgramData")
+
+        scan_roots = list({
+            os.path.join(user_home, "Desktop"),
+            os.path.join(user_home, "OneDrive", "Desktop"),
+            os.path.join(public_dir, "Desktop"),
+            os.path.join(appdata, r"Microsoft\Windows\Start Menu\Programs"),
+            os.path.join(programdata, r"Microsoft\Windows\Start Menu\Programs"),
         })
+
+        IGNORE_KEYWORDS = ("uninstall", "제거", "삭제", "readme", "도움말", "help", "manual", "website", "홈페이지", "gaming hub")
 
         shell = win32com.client.Dispatch("WScript.Shell")
         scanned_items = []
         seen_clean_names = set()
 
-        for d_dir in desktop_dirs:
-            if not os.path.isdir(d_dir):
+        for root_dir in scan_roots:
+            if not os.path.isdir(root_dir):
                 continue
-            for fname in os.listdir(d_dir):
-                lower_f = fname.lower()
-                if not (lower_f.endswith(".lnk") or lower_f.endswith(".url")):
-                    continue
+            for current_root, _, files in os.walk(root_dir):
+                for fname in files:
+                    lower_f = fname.lower()
+                    if not (lower_f.endswith(".lnk") or lower_f.endswith(".url")):
+                        continue
 
-                full_path = os.path.join(d_dir, fname)
-                base_name = os.path.splitext(fname)[0]
-                clean_name = clean_shortcut_name(base_name)
+                    base_name = os.path.splitext(fname)[0]
+                    clean_name = clean_shortcut_name(base_name)
+                    lower_clean = clean_name.lower()
 
-                if clean_name.lower() in seen_clean_names or "gaming hub" in clean_name.lower():
-                    continue
-                seen_clean_names.add(clean_name.lower())
+                    if lower_clean in seen_clean_names or any(k in lower_clean for k in IGNORE_KEYWORDS):
+                        continue
+                    seen_clean_names.add(lower_clean)
 
-                target_path = ""
-                icon_b64 = ""
+                    full_path = os.path.join(current_root, fname)
+                    target_path = ""
+                    icon_b64 = ""
 
-                if lower_f.endswith(".lnk"):
-                    try:
-                        sc = shell.CreateShortCut(full_path)
-                        target_path = sc.Targetpath or ""
-                        icon_loc = sc.IconLocation or ""
-                        icon_path, icon_idx = target_path, 0
-                        if icon_loc and "," in icon_loc:
-                            parts = icon_loc.rsplit(",", 1)
-                            if parts[0].strip():
-                                icon_path = parts[0].strip()
-                            try:
-                                icon_idx = int(parts[1].strip())
-                            except ValueError:
-                                icon_idx = 0
-                        icon_b64 = extract_icon_base64(icon_path, icon_idx)
-                    except Exception:
-                        pass
-                elif lower_f.endswith(".url"):
-                    target_url, icon_file, icon_idx = parse_url_file(full_path)
-                    target_path = target_url
-                    icon_b64 = extract_icon_base64(icon_file, icon_idx)
+                    if lower_f.endswith(".lnk"):
+                        try:
+                            sc = shell.CreateShortCut(full_path)
+                            target_path = sc.Targetpath or ""
+                            icon_loc = sc.IconLocation or ""
+                            icon_path, icon_idx = target_path, 0
+                            if icon_loc and "," in icon_loc:
+                                parts = icon_loc.rsplit(",", 1)
+                                if parts[0].strip():
+                                    icon_path = parts[0].strip()
+                                try:
+                                    icon_idx = int(parts[1].strip())
+                                except ValueError:
+                                    icon_idx = 0
+                            icon_b64 = extract_icon_base64(icon_path, icon_idx)
+                        except Exception:
+                            pass
+                    elif lower_f.endswith(".url"):
+                        target_url, icon_file, icon_idx = parse_url_file(full_path)
+                        target_path = target_url
+                        icon_b64 = extract_icon_base64(icon_file, icon_idx)
 
-                scanned_items.append({
-                    "raw_name": clean_name,
-                    "shortcut_path": full_path,
-                    "target_path": target_path,
-                    "icon_b64": icon_b64,
-                })
+                    scanned_items.append({
+                        "raw_name": clean_name,
+                        "shortcut_path": full_path,
+                        "target_path": target_path,
+                        "icon_b64": icon_b64,
+                    })
 
         return scanned_items
     finally:
