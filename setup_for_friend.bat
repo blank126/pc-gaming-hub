@@ -7,7 +7,11 @@ echo.
 
 python --version > nul 2>&1
 if errorlevel 1 (
-    echo [ERROR] Python is not installed. Please install Python first.
+    echo [0/4] Python not found. Installing Python automatically...
+    winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements
+    echo.
+    echo [NOTICE] Python installation finished!
+    echo Please CLOSE this window and double-click [setup_for_friend.bat] ONE MORE TIME.
     pause
     exit /b
 )
