@@ -134,16 +134,24 @@ st.markdown("""
         border-radius: 999px;
         margin-bottom: 10px;
     }
-    div.stButton > button {
+    div.stButton > button,
+    div.stButton > button[kind="secondary"],
+    div.stButton > button[kind="primary"] {
         width: 100%;
         border-radius: 11px !important;
         background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
         color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
         font-weight: 600 !important;
         font-size: 0.88rem !important;
-        border: none !important;
+        border: 1px solid rgba(167, 139, 250, 0.35) !important;
         padding: 0.42rem 0.8rem !important;
         transition: opacity 0.2s ease !important;
+    }
+    div.stButton > button p,
+    div.stButton > button span {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
     }
     div.stButton > button:hover {
         opacity: 0.92 !important;
@@ -310,5 +318,6 @@ if user_prompt:
             if launched:
                 st.toast(f"🎮 {launched} 게임을 실행했습니다!")
     st.session_state.chat_history.append({"role": "assistant", "content": reply})
+
 
 
