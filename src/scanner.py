@@ -2,6 +2,7 @@
 import re
 import base64
 from io import BytesIO
+import pythoncom
 import win32com.client
 import win32gui
 import win32ui
@@ -88,61 +89,65 @@ def extract_icon_base64(icon_source_path: str, icon_index: int = 0) -> str:
 
 def scan_desktop_shortcuts() -> list[dict]:
     """사용자 및 공용 바탕화면의 .lnk / .url 바로가기를 스캔하고 아이콘까지 추출합니다."""
-    desktop_dirs = list({
-        os.path.join(os.path.expanduser("~"), "Desktop"),
-        os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Desktop"),
-    })
+    pythoncom.CoInitialize()
+    try:
+        desktop_dirs = list({
+            os.path.join(os.path.expanduser("~"), "Desktop"),
+            os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Desktop"),
+        })
 
-    shell = win32com.client.Dispatch("WScript.Shell")
-    scanned_items = []
-    seen_clean_names = set()
+        shell = win32com.client.Dispatch("WScript.Shell")
+        scanned_items = []
+        seen_clean_names = set()
 
-    for d_dir in desktop_dirs:
-        if not os.path.exists(d_dir):
-            continue
-        for fname in os.listdir(d_dir):
-            lower_f = fname.lower()
-            if not (lower_f.endswith(".lnk") or lower_f.endswith(".url")):
+        for d_dir in desktop_dirs:
+            if not os.path.exists(d_dir):
                 continue
+            for fname in os.listdir(d_dir):
+                lower_f = fname.lower()
+                if not (lower_f.endswith(".lnk") or lower_f.endswith(".url")):
+                    continue
 
-            full_path = os.path.join(d_dir, fname)
-            base_name = os.path.splitext(fname)[0]
-            clean_name = clean_shortcut_name(base_name)
+                full_path = os.path.join(d_dir, fname)
+                base_name = os.path.splitext(fname)[0]
+                clean_name = clean_shortcut_name(base_name)
 
-            if clean_name.lower() in seen_clean_names or "gaming hub" in clean_name.lower():
-                continue
-            seen_clean_names.add(clean_name.lower())
+                if clean_name.lower() in seen_clean_names or "gaming hub" in clean_name.lower():
+                    continue
+                seen_clean_names.add(clean_name.lower())
 
-            target_path = ""
-            icon_b64 = ""
+                target_path = ""
+                icon_b64 = ""
 
-            if lower_f.endswith(".lnk"):
-                try:
-                    sc = shell.CreateShortCut(full_path)
-                    target_path = sc.Targetpath or ""
-                    icon_loc = sc.IconLocation or ""
-                    icon_path, icon_idx = target_path, 0
-                    if icon_loc and "," in icon_loc:
-                        parts = icon_loc.rsplit(",", 1)
-                        if parts[0].strip():
-                            icon_path = parts[0].strip()
-                        try:
-                            icon_idx = int(parts[1].strip())
-                        except ValueError:
-                            icon_idx = 0
-                    icon_b64 = extract_icon_base64(icon_path, icon_idx)
-                except Exception:
-                    pass
-            elif lower_f.endswith(".url"):
-                target_url, icon_file, icon_idx = parse_url_file(full_path)
-                target_path = target_url
-                icon_b64 = extract_icon_base64(icon_file, icon_idx)
+                if lower_f.endswith(".lnk"):
+                    try:
+                        sc = shell.CreateShortCut(full_path)
+                        target_path = sc.Targetpath or ""
+                        icon_loc = sc.IconLocation or ""
+                        icon_path, icon_idx = target_path, 0
+                        if icon_loc and "," in icon_loc:
+                            parts = icon_loc.rsplit(",", 1)
+                            if parts[0].strip():
+                                icon_path = parts[0].strip()
+                            try:
+                                icon_idx = int(parts[1].strip())
+                            except ValueError:
+                                icon_idx = 0
+                        icon_b64 = extract_icon_base64(icon_path, icon_idx)
+                    except Exception:
+                        pass
+                elif lower_f.endswith(".url"):
+                    target_url, icon_file, icon_idx = parse_url_file(full_path)
+                    target_path = target_url
+                    icon_b64 = extract_icon_base64(icon_file, icon_idx)
 
-            scanned_items.append({
-                "raw_name": clean_name,
-                "shortcut_path": full_path,
-                "target_path": target_path,
-                "icon_b64": icon_b64,
-            })
+                scanned_items.append({
+                    "raw_name": clean_name,
+                    "shortcut_path": full_path,
+                    "target_path": target_path,
+                    "icon_b64": icon_b64,
+                })
 
-    return scanned_items
+        return scanned_items
+    finally:
+        pythoncom.CoUninitialize()
