@@ -2,7 +2,7 @@
 import json
 import subprocess
 import streamlit as st
-from src.scanner import scan_desktop_shortcuts
+from src.scanner import scan_desktop_shortcuts, organize_desktop_shortcuts, restore_desktop_shortcuts
 from src.ai_engine import run_classification_workflow, ask_gaming_agent
 
 st.set_page_config(page_title="Gaming Hub", page_icon="🎮", layout="wide", initial_sidebar_state="collapsed")
@@ -183,7 +183,7 @@ if "games" not in st.session_state:
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
-head_col1, head_col2 = st.columns([3.2, 1.2])
+head_col1, head_col2, head_col3 = st.columns([2.6, 1.1, 1.1])
 with head_col1:
     st.markdown("""
     <div style="display:flex; align-items:center; gap:12px;">
@@ -198,6 +198,19 @@ with head_col1:
 with head_col2:
     if st.button("🔄 새 게임 자동 스캔", use_container_width=True):
         st.session_state.do_scan = True
+
+with head_col3:
+    if st.button("🧹 바탕화면 정리", use_container_width=True, help="바탕화면의 게임 바로가기를 '🎮 게임 모음' 폴더로 깔끔하게 정리합니다"):
+        if st.session_state.games:
+            moved, updated = organize_desktop_shortcuts(st.session_state.games)
+            st.session_state.games = updated
+            save_cached_games(updated)
+            if moved > 0:
+                st.toast(f"✨ 바탕화면 게임 바로가기 {moved}개를 '🎮 게임 모음' 폴더로 정리했습니다!")
+            else:
+                st.toast("ℹ️ 바탕화면에 정리할 새 게임 바로가기가 없습니다.")
+        else:
+            st.toast("⚠️ 먼저 '새 게임 자동 스캔'을 실행해 주세요.")
 
 if st.session_state.get("do_scan", False):
     with st.status("게임 라이브러리 업데이트 중...", expanded=True) as status:
@@ -297,4 +310,5 @@ if user_prompt:
             if launched:
                 st.toast(f"🎮 {launched} 게임을 실행했습니다!")
     st.session_state.chat_history.append({"role": "assistant", "content": reply})
+
 

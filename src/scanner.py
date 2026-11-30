@@ -235,3 +235,72 @@ def scan_desktop_shortcuts() -> list[dict]:
         return scanned_items
     finally:
         pythoncom.CoUninitialize()
+
+
+def organize_desktop_shortcuts(games: list[dict], folder_name: str = "🎮 게임 모음") -> tuple[int, list[dict]]:
+    """바탕화면에 있는 게임 바로가기(.lnk, .url)를 지정 폴더로 이동하고 게임 경로를 갱신합니다."""
+    import shutil
+    user_home = os.path.expanduser("~")
+    desktop_candidates = [
+        os.path.join(user_home, "OneDrive", "Desktop"),
+        os.path.join(user_home, "Desktop"),
+    ]
+    main_desktop = next((d for d in desktop_candidates if os.path.isdir(d)), desktop_candidates[1])
+    target_dir = os.path.join(main_desktop, folder_name)
+
+    moved_count = 0
+    updated_games = []
+
+    for g in games:
+        g_copy = dict(g)
+        sc_path = g_copy.get("shortcut_path", "")
+        if sc_path and os.path.isfile(sc_path) and sc_path.lower().endswith((".lnk", ".url")):
+            parent_dir = os.path.normpath(os.path.dirname(sc_path))
+            if any(parent_dir.lower() == os.path.normpath(d).lower() for d in desktop_candidates):
+                os.makedirs(target_dir, exist_ok=True)
+                dest_path = os.path.join(target_dir, os.path.basename(sc_path))
+                try:
+                    shutil.move(sc_path, dest_path)
+                    g_copy["shortcut_path"] = dest_path
+                    moved_count += 1
+                except Exception:
+                    pass
+        updated_games.append(g_copy)
+
+    return moved_count, updated_games
+
+
+def restore_desktop_shortcuts(games: list[dict], folder_name: str = "🎮 게임 모음") -> tuple[int, list[dict]]:
+    """'🎮 게임 모음' 폴더로 옮겨진 바로가기를 다시 원래 바탕화면으로 복원합니다."""
+    import shutil
+    user_home = os.path.expanduser("~")
+    desktop_candidates = [
+        os.path.join(user_home, "OneDrive", "Desktop"),
+        os.path.join(user_home, "Desktop"),
+    ]
+    main_desktop = next((d for d in desktop_candidates if os.path.isdir(d)), desktop_candidates[1])
+    target_dir = os.path.join(main_desktop, folder_name)
+
+    restored_count = 0
+    updated_games = []
+
+    for g in games:
+        g_copy = dict(g)
+        sc_path = g_copy.get("shortcut_path", "")
+        if sc_path and os.path.isfile(sc_path) and os.path.normpath(os.path.dirname(sc_path)).lower() == os.path.normpath(target_dir).lower():
+            dest_path = os.path.join(main_desktop, os.path.basename(sc_path))
+            try:
+                shutil.move(sc_path, dest_path)
+                g_copy["shortcut_path"] = dest_path
+                restored_count += 1
+            except Exception:
+                pass
+        updated_games.append(g_copy)
+
+    if os.path.isdir(target_dir) and not os.listdir(target_dir):
+        try:
+            os.rmdir(target_dir)
+        except Exception:
+            pass
+
+    return restored_count, updated_games
