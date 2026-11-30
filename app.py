@@ -49,7 +49,7 @@ def launch_game(shortcut_path: str) -> tuple[bool, str]:
     try:
         os.startfile(shortcut_path)
         return True, "실행 완료"
-    except Exception as e:
+    except Exception:
         try:
             subprocess.Popen(["cmd", "/c", "start", "", shortcut_path], shell=True)
             return True, "실행 완료"
@@ -75,7 +75,6 @@ st.markdown("""
         padding-bottom: 5.5rem !important;
         max-width: 1200px !important;
     }
-    /* 카드 컨테이너 디자인 */
     div[data-testid="stVerticalBlockBorderWrapper"] {
         background: rgba(30, 41, 59, 0.65) !important;
         backdrop-filter: blur(12px) !important;
@@ -89,7 +88,6 @@ st.markdown("""
         border-color: rgba(139, 92, 246, 0.6) !important;
         box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5) !important;
     }
-    /* 게임 아트워크 영역 */
     .game-art-box {
         height: 112px;
         border-radius: 13px;
@@ -115,7 +113,6 @@ st.markdown("""
         letter-spacing: -0.02em;
         text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
     }
-    /* 단일 게임 타이틀 & 장르 뱃지 */
     .game-title-text {
         font-size: 1.02rem;
         font-weight: 700;
@@ -137,7 +134,6 @@ st.markdown("""
         border-radius: 999px;
         margin-bottom: 10px;
     }
-    /* 실행 버튼 */
     div.stButton > button {
         width: 100%;
         border-radius: 11px !important;
@@ -152,14 +148,12 @@ st.markdown("""
     div.stButton > button:hover {
         opacity: 0.92 !important;
     }
-    /* 필터/정렬 셀렉트박스 다크 스타일 */
     div[data-baseweb="select"] > div {
         background-color: rgba(30, 41, 59, 0.85) !important;
         border-color: rgba(148, 163, 184, 0.25) !important;
         color: #f8fafc !important;
         border-radius: 10px !important;
     }
-    /* 하단 챗봇 입력창 다크 테마 통일 */
     [data-testid="stBottom"] {
         background: linear-gradient(to top, #090d16 70%, transparent 100%) !important;
     }
@@ -187,7 +181,6 @@ if "games" not in st.session_state:
 if "chat_history" not in st.session_state:
     st.session_state.chat_history = []
 
-# 상단 헤더 영역
 head_col1, head_col2 = st.columns([3.2, 1.2])
 with head_col1:
     st.markdown("""
@@ -202,16 +195,28 @@ with head_col1:
 
 with head_col2:
     if st.button("🔄 새 게임 자동 스캔", use_container_width=True):
-        with st.spinner("PC 바탕화면 및 게임 아이콘 스캔 중..."):
+        st.session_state.do_scan = True
+
+if st.session_state.get("do_scan", False):
+    with st.status("게임 라이브러리 업데이트 중...", expanded=True) as status:
+        try:
+            st.write("1/3. 바탕화면 바로가기(.lnk, .url) 스캔 중...")
             scanned = scan_desktop_shortcuts()
+            st.write(f"2/3. 항목 {len(scanned)}개 발견 — AI 게임 분류 중...")
             classified = deduplicate_games(run_classification_workflow(scanned))
+            st.write(f"3/3. 실제 게임 {len(classified)}개 정리 완료!")
             st.session_state.games = classified
             save_cached_games(classified)
+            st.session_state.do_scan = False
+            status.update(label="스캔 완료!", state="complete", expanded=False)
             st.rerun()
+        except Exception as e:
+            st.session_state.do_scan = False
+            status.update(label="스캔 중 오류 발생", state="error", expanded=True)
+            st.error(f"상세 오류: {e}")
 
 st.markdown("<div style='height:14px;'></div>", unsafe_allow_html=True)
 
-# 필터 및 정렬 바
 games_list = st.session_state.games
 if games_list:
     all_genres = sorted(list({g.get("genre", "기타") for g in games_list}))
@@ -235,7 +240,6 @@ if games_list:
     else:
         filtered_games.sort(key=lambda x: (x.get("genre", ""), x.get("title", "")))
 
-    # 4열 반응형 게임 라이브러리 그리드
     cols_per_row = 4
     for row_start in range(0, len(filtered_games), cols_per_row):
         cols = st.columns(cols_per_row)
