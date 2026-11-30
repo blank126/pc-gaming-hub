@@ -10,33 +10,38 @@ load_dotenv(override=True)
 api_key = os.getenv("GEMINI_API_KEY", "").strip()
 client = genai.Client(api_key=api_key)
 
+
 def get_candidate_models() -> list[str]:
-    """현재 API 키에서 사용 가능한 Flash 모델 우선순위 목록을 반환합니다."""
+    """현재 API 키에서 사용 가능한 최신 Flash 모델 우선순위 목록을 반환합니다."""
     candidates = []
     try:
         models = [m.name.replace("models/", "") for m in client.models.list()]
-        for preferred in ["gemini-3.8-flash", "gemini-3.0-flash", "gemini-3.0-flash", "gemini-3.8-flash-lite"]:
+        for preferred in ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.0-flash", "gemini-3-flash-preview"]:
             if preferred in models:
                 candidates.append(preferred)
         for m in models:
-            if "flash" in m.lower() and m not in candidates:
+            if "flash" in m.lower() and "2.5" not in m and "2.0" not in m and m not in candidates:
                 candidates.append(m)
     except Exception:
         pass
-    return candidates if candidates else ["gemini-3.8-flash"]
+    return candidates if candidates else ["gemini-3.5-flash-lite"]
+
 
 CANDIDATE_MODELS = get_candidate_models()
+
 
 class GameMetadata(BaseModel):
     raw_name: str = Field(description="원본 바로가기 파일명")
     is_game: bool = Field(description="실제 게임이 맞으면 True, 유틸리티/문서/일반 앱이면 False")
-    official_title: str = Field(description="정식 게임 한글/영문 명칭")
-    genre: str = Field(description="대표 장르 (예: 액션 RPG, FPS, MOBA, 로그라이크, 인디/플랫포머, 전략 등)")
+    official_title: str = Field(description="정식 게임 한글/영문 명칭 ('- 복사본' 등 불필요한 수식어 제거)")
+    genre: str = Field(description="대표 장르 (예: 액션 RPG, 오픈월드 RPG, FPS, MOBA, 로그라이크, 전략, 시뮬레이션, 샌드박스)")
     play_style: str = Field(description="플레이 성향 태그 (예: #고난도 #싱글플레이 #스토리중심)")
     summary: str = Field(description="게임의 핵심 특징을 담은 1줄 요약 (한국어)")
 
+
 class GameClassificationWorkflowResult(BaseModel):
     games: list[GameMetadata]
+
 
 def _call_with_retry(contents, config, max_retries=3):
     """503 서버 과부하 시 자동 재시도 및 보조 모델 전환(Fallback)을 수행합니다."""
@@ -57,6 +62,7 @@ def _call_with_retry(contents, config, max_retries=3):
             raise e
     raise last_error
 
+
 def run_classification_workflow(scanned_items: list[dict]) -> list[dict]:
     """[Workflow] 스캔된 파일 목록 -> 게임 판별 및 메타데이터 생성 -> 정제된 리스트 반환"""
     if not scanned_items:
@@ -68,8 +74,9 @@ def run_classification_workflow(scanned_items: list[dict]) -> list[dict]:
     prompt = f"""
     다음은 사용자의 Windows 바탕화면에서 스캔된 바로가기 아이콘 이름 목록입니다.
     각 항목을 분석하여:
-    1. 실제 PC 게임인지 판별하세요(is_game). 게임이 아닌 유틸리티, 폴더, 웹 브라우저, 런처 자체는 False로 분류하세요.
-    2. 게임이 맞다면 정식 게임명, 대표 장르, 해시태그 3개, 매력적인 1줄 요약을 작성하세요.
+    1. 실제 PC 게임인지 판별하세요(is_game). 게임이 아닌 유틸리티, 폴더, 웹 브라우저, 순수 런처(Steam, Epic 등)는 False로 분류하세요. (단, Minecraft Launcher처럼 단일 게임을 바로 실행하는 런처는 True로 분류하세요.)
+    2. 게임이 맞다면 정식 게임명(official_title)에서 '- 복사본', '바로 가기' 등을 제거하고 깔끔한 정식 명칭으로 정리하세요.
+    3. 대표 장르, 해시태그 3개, 매력적인 1줄 요약을 작성하세요.
 
     [스캔된 목록]
     {json.dumps(raw_names, ensure_ascii=False)}
@@ -97,7 +104,8 @@ def run_classification_workflow(scanned_items: list[dict]) -> list[dict]:
                 "play_style": g["play_style"],
                 "summary": g["summary"],
                 "shortcut_path": info["shortcut_path"],
-                "target_path": info["target_path"]
+                "target_path": info["target_path"],
+                "icon_b64": info.get("icon_b64", ""),
             })
 
     return enriched_games
