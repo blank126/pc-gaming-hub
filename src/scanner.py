@@ -87,8 +87,78 @@ def extract_icon_base64(icon_source_path: str, icon_index: int = 0) -> str:
         return ""
 
 
+def scan_game_install_folders(seen_names: set) -> list[dict]:
+    """Steam, Riot Games, Epic Games, 일반 Games 폴더의 실제 게임 실행 파일을 탐색합니다."""
+    found = []
+    candidate_bases = []
+    for drive in ("C:", "D:", "E:", "F:"):
+        if not os.path.isdir(drive + "\\"):
+            continue
+        candidate_bases.extend([
+            os.path.join(drive + "\\", "Program Files (x86)", "Steam", "steamapps", "common"),
+            os.path.join(drive + "\\", "Program Files", "Steam", "steamapps", "common"),
+            os.path.join(drive + "\\", "SteamLibrary", "steamapps", "common"),
+            os.path.join(drive + "\\", "Riot Games"),
+            os.path.join(drive + "\\", "Program Files", "Epic Games"),
+            os.path.join(drive + "\\", "Games"),
+            os.path.join(drive + "\\", "Nexon"),
+            os.path.join(drive + "\\", "Netmarble"),
+        ])
+
+    SKIP_DIRS = {"steamworks shared", "riot client", "directx", "redist", "_commonredist", "launcher"}
+    SKIP_EXE_WORDS = ("unins", "crash", "report", "setup", "install", "update", "redist", "helper", "handler", "cef", "overlay", "anticheat", "easyanticheat", "battleye")
+
+    for base in candidate_bases:
+        if not os.path.isdir(base):
+            continue
+        try:
+            for game_folder in os.listdir(base):
+                if game_folder.lower() in SKIP_DIRS:
+                    continue
+                folder_path = os.path.join(base, game_folder)
+                if not os.path.isdir(folder_path):
+                    continue
+
+                clean_name = clean_shortcut_name(game_folder)
+                if clean_name.lower() in seen_names:
+                    continue
+
+                best_exe = ""
+                best_size = 0
+                # 게임 폴더 루트 및 1단계 하위 폴더에서 가장 큰 메인 실행 파일(.exe) 선택
+                for root, dirs, files in os.walk(folder_path):
+                    depth = root[len(folder_path):].count(os.sep)
+                    if depth > 2:
+                        dirs[:] = []
+                        continue
+                    for f in files:
+                        lf = f.lower()
+                        if not lf.endswith(".exe") or any(w in lf for w in SKIP_EXE_WORDS):
+                            continue
+                        full_exe = os.path.join(root, f)
+                        try:
+                            sz = os.path.getsize(full_exe)
+                            if sz > best_size:
+                                best_size = sz
+                                best_exe = full_exe
+                        except Exception:
+                            pass
+
+                if best_exe:
+                    seen_names.add(clean_name.lower())
+                    found.append({
+                        "raw_name": clean_name,
+                        "shortcut_path": best_exe,
+                        "target_path": best_exe,
+                        "icon_b64": extract_icon_base64(best_exe, 0),
+                    })
+        except Exception:
+            continue
+    return found
+
+
 def scan_desktop_shortcuts() -> list[dict]:
-    """바탕화면 및 Windows 시작 메뉴(Programs)의 게임 바로가기를 통합 스캔합니다."""
+    """바탕화면, 시작 메뉴, 주요 게임 설치 폴더를 통합 스캔합니다."""
     pythoncom.CoInitialize()
     try:
         user_home = os.path.expanduser("~")
@@ -104,7 +174,7 @@ def scan_desktop_shortcuts() -> list[dict]:
             os.path.join(programdata, r"Microsoft\Windows\Start Menu\Programs"),
         })
 
-        IGNORE_KEYWORDS = ("uninstall", "제거", "삭제", "readme", "도움말", "help", "manual", "website", "홈페이지", "gaming hub")
+        IGNORE_KEYWORDS = ("uninstall", "제거", "삭제", "readme", "도움말", "help", "manual", "website", "홈페이지", "gaming hub", "google play games")
 
         shell = win32com.client.Dispatch("WScript.Shell")
         scanned_items = []
@@ -160,6 +230,8 @@ def scan_desktop_shortcuts() -> list[dict]:
                         "icon_b64": icon_b64,
                     })
 
+        # 실제 게임 설치 폴더(Steam, Riot, Epic, Games 등) 추가 탐색
+        scanned_items.extend(scan_game_install_folders(seen_clean_names))
         return scanned_items
     finally:
         pythoncom.CoUninitialize()
