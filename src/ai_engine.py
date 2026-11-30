@@ -33,7 +33,7 @@ CANDIDATE_MODELS = get_candidate_models()
 class GameMetadata(BaseModel):
     raw_name: str = Field(description="원본 바로가기 파일명")
     is_game: bool = Field(description="실제 게임이 맞으면 True, 유틸리티/문서/일반 앱이면 False")
-    official_title: str = Field(description="정식 게임 한글/영문 명칭 ('- 복사본' 등 불필요한 수식어 제거)")
+    official_title: str = Field(description="한국어 정식 게임 명칭 (한글 명칭이 있는 게임은 반드시 한국어로 통일, 예: '아주르 프로밀리아', '명조: 워더링 웨이브', '림버스 컴퍼니') ('- 복사본' 등 불필요한 수식어 제거)")
     genre: str = Field(description="대표 장르 (예: 액션 RPG, 오픈월드 RPG, FPS, MOBA, 로그라이크, 전략, 시뮬레이션, 샌드박스)")
     play_style: str = Field(description="플레이 성향 태그 (예: #고난도 #싱글플레이 #스토리중심)")
     summary: str = Field(description="게임의 핵심 특징을 담은 1줄 요약 (한국어)")
@@ -152,4 +152,5 @@ def ask_gaming_agent(user_query: str, installed_games: list[dict], launch_callba
     )
 
     return response.text, launched_game_name
+
 

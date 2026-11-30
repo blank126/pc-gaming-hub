@@ -35,13 +35,20 @@ def save_cached_games(games: list[dict]):
 
 
 def deduplicate_games(games: list[dict]) -> list[dict]:
-    seen = set()
+    seen_titles = set()
+    seen_targets = set()
     unique = []
     for g in games:
-        key = g.get("title", "").strip().lower()
-        if key and key not in seen:
-            seen.add(key)
-            unique.append(g)
+        title_key = g.get("title", "").strip().lower()
+        target_key = os.path.normpath(g.get("target_path", "")).strip().lower() if g.get("target_path") else ""
+        if not title_key or title_key in seen_titles:
+            continue
+        if target_key and target_key in seen_targets:
+            continue
+        seen_titles.add(title_key)
+        if target_key:
+            seen_targets.add(target_key)
+        unique.append(g)
     return unique
 
 
@@ -134,9 +141,9 @@ st.markdown("""
         border-radius: 999px;
         margin-bottom: 10px;
     }
-    div.stButton > button,
-    div.stButton > button[kind="secondary"],
-    div.stButton > button[kind="primary"] {
+    div.stButton button,
+    div.stButton button[kind="secondary"],
+    div.stButton button[kind="primary"] {
         width: 100%;
         border-radius: 11px !important;
         background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
@@ -148,8 +155,8 @@ st.markdown("""
         padding: 0.42rem 0.8rem !important;
         transition: opacity 0.2s ease !important;
     }
-    div.stButton > button p,
-    div.stButton > button span {
+    div.stButton button p,
+    div.stButton button span {
         color: #ffffff !important;
         -webkit-text-fill-color: #ffffff !important;
     }
@@ -208,7 +215,7 @@ with head_col2:
         st.session_state.do_scan = True
 
 with head_col3:
-    if st.button("🧹 바탕화면 정리", use_container_width=True, help="바탕화면의 게임 바로가기를 '🎮 게임 모음' 폴더로 깔끔하게 정리합니다"):
+    if st.button("🧹 바탕화면 정리", use_container_width=True):
         if st.session_state.games:
             moved, updated = organize_desktop_shortcuts(st.session_state.games)
             st.session_state.games = updated
@@ -318,6 +325,7 @@ if user_prompt:
             if launched:
                 st.toast(f"🎮 {launched} 게임을 실행했습니다!")
     st.session_state.chat_history.append({"role": "assistant", "content": reply})
+
 
 
 
