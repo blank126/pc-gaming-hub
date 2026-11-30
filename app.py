@@ -8,7 +8,6 @@ from src.ai_engine import run_classification_workflow, ask_gaming_agent
 
 DATA_FILE = "games.json"
 
-# 창을 작게 띄워도 메인 화면이 넓게 보이도록 사이드바 기본 접힘 설정
 st.set_page_config(
     page_title="Gaming Hub",
     page_icon="🎮",
@@ -28,17 +27,26 @@ st.markdown("""
         color: #f8fafc !important;
     }
 
-    /* 상단 여백 최소화 및 불필요한 메뉴 숨김 */
-    .block-container {
-        padding-top: 2rem !important;
-        padding-bottom: 2rem !important;
-        max-width: 1200px !important;
-    }
-    [data-testid="stHeader"] {
+    /* 상단 헤더 및 하단 채팅바 흰색 영역 완벽 제거 */
+    [data-testid="stHeader"],
+    [data-testid="stBottom"],
+    [data-testid="stBottom"] > div,
+    [data-testid="stBottomBlockContainer"],
+    .stChatFloatingInputContainer {
         background: transparent !important;
+        background-color: transparent !important;
+        border-top: none !important;
+        box-shadow: none !important;
     }
     .stAppDeployButton, [data-testid="stMainMenu"] {
         display: none !important;
+    }
+
+    /* 상단 여백 최소화 */
+    .block-container {
+        padding-top: 2rem !important;
+        padding-bottom: 5rem !important;
+        max-width: 1200px !important;
     }
 
     /* 2. 좌측 사이드바 슬림화 & 다크 글래스 스타일 */
@@ -56,7 +64,7 @@ st.markdown("""
         color: #f1f5f9 !important;
     }
 
-    /* 3. 알림 박스(st.info / st.success) 가독성 보정 */
+    /* 3. 알림 박스 가독성 보정 */
     [data-testid="stAlert"] {
         background-color: rgba(45, 35, 78, 0.92) !important;
         border: 1px solid rgba(139, 92, 246, 0.5) !important;
@@ -71,14 +79,14 @@ st.markdown("""
         background-color: rgba(30, 24, 54, 0.9) !important;
         color: #ffffff !important;
         border: 1px solid rgba(139, 92, 246, 0.4) !important;
-        border-radius: 10px !important;
+        border-radius: 12px !important;
     }
     input::placeholder, textarea::placeholder {
         color: #94a3b8 !important;
         opacity: 1 !important;
     }
 
-    /* 5. 챗봇 말풍선 텍스트 가독성 */
+    /* 5. 챗봇 말풍선 및 하단 채팅 입력창 다크 글래스 스타일 */
     [data-testid="stChatMessage"] {
         background: rgba(38, 30, 66, 0.88) !important;
         border: 1px solid rgba(139, 92, 246, 0.3) !important;
@@ -96,21 +104,29 @@ st.markdown("""
         word-break: keep-all !important;
     }
     [data-testid="stChatInput"] {
-        background-color: rgba(28, 22, 50, 0.95) !important;
+        background-color: rgba(24, 19, 44, 0.92) !important;
+        backdrop-filter: blur(14px) !important;
         border: 1px solid rgba(139, 92, 246, 0.45) !important;
-        border-radius: 12px !important;
+        border-radius: 16px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+    }
+    [data-testid="stChatInput"] > div {
+        background-color: transparent !important;
     }
     [data-testid="stChatInput"] textarea {
         color: #ffffff !important;
         background: transparent !important;
         border: none !important;
     }
+    [data-testid="stChatInput"] button {
+        color: #a78bfa !important;
+    }
 
-    /* 6. 컴팩트 네온 퍼플 버튼 (작은 화면에서도 텍스트 안 잘림) */
+    /* 6. 컴팩트 네온 퍼플 버튼 */
     .stButton > button, [data-testid="stFormSubmitButton"] > button {
         background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%) !important;
         color: #ffffff !important;
-        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        border: none !important;
         border-radius: 10px !important;
         font-size: 0.82rem !important;
         font-weight: 600 !important;
@@ -125,17 +141,17 @@ st.markdown("""
         box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45) !important;
     }
 
-    /* 7. 컴팩트 반투명 유리 카드 */
+    /* 7. 반투명 유리 카드 (어색한 흰색 테두리 제거) */
     [data-testid="stVerticalBlockBorderWrapper"] {
         background: rgba(28, 22, 48, 0.68) !important;
         backdrop-filter: blur(12px) !important;
-        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border: 1px solid rgba(139, 92, 246, 0.18) !important;
         border-radius: 16px !important;
         padding: 10px !important;
         transition: all 0.2s ease;
     }
     [data-testid="stVerticalBlockBorderWrapper"]:hover {
-        border-color: rgba(167, 139, 250, 0.65) !important;
+        border-color: rgba(167, 139, 250, 0.6) !important;
         background: rgba(36, 28, 62, 0.82) !important;
         transform: translateY(-2px);
     }
@@ -151,7 +167,7 @@ st.markdown("""
         justify-content: space-between;
         padding: 9px;
         margin-bottom: 8px;
-        box-shadow: inset 0 1px 1px rgba(255,255,255,0.25), 0 4px 12px rgba(0,0,0,0.4);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.4);
         position: relative;
         overflow: hidden;
     }
@@ -314,7 +330,7 @@ with st.sidebar:
                 save_games(st.session_state.games)
                 st.rerun()
 
-# --- 섹션 1: 내 게임 (갤럭시 게이밍 허브 스타일 가로 4열 그리드) ---
+# --- 섹션 1: 내 게임 ---
 st.markdown(f'<div class="section-header">내 게임 ({len(st.session_state.games)}) <span style="color:#a78bfa;">›</span></div>', unsafe_allow_html=True)
 
 if not st.session_state.games:
@@ -357,7 +373,7 @@ else:
 
 st.markdown("<div style='height:12px;'></div>", unsafe_allow_html=True)
 
-# --- 섹션 2: 당신을 위한 추천 (갤럭시 게이밍 허브처럼 하단 배치) ---
+# --- 섹션 2: 당신을 위한 추천 ---
 st.markdown('<div class="section-header">당신을 위한 추천 (AI 비서) <span style="color:#a78bfa;">›</span></div>', unsafe_allow_html=True)
 chat_box = st.container(height=230, border=True)
 with chat_box:
