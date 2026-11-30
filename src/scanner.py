@@ -44,18 +44,24 @@ def parse_url_file(url_path: str) -> tuple[str, str, int]:
 
 
 def extract_icon_base64(icon_source_path: str, icon_index: int = 0) -> str:
-    """exe 또는 ico 파일에서 고해상도 아이콘을 추출해 Base64 PNG 문자열로 반환합니다."""
-    if not icon_source_path or not os.path.exists(icon_source_path):
+    """로컬 exe 또는 ico 파일에서 고해상도 아이콘을 빠르게 추출합니다."""
+    if not icon_source_path:
+        return ""
+    # 로컬 드라이브(C:, D:, E:, F: 등)가 아닌 네트워크/URL 경로는 즉시 스킵
+    if not re.match(r"^[a-zA-Z]:\\", icon_source_path):
         return ""
     try:
-        if icon_source_path.lower().endswith(".ico"):
-            img = Image.open(icon_source_path).convert("RGBA")
-            img = img.resize((96, 96), Image.Resampling.LANCZOS)
-            buf = BytesIO()
-            img.save(buf, format="PNG")
-            return base64.b64encode(buf.getvalue()).decode("utf-8")
+        if not os.path.isfile(icon_source_path):
+            return ""
 
-        large, small = win32gui.ExtractIconEx(icon_source_path, icon_index)
+        if icon_source_path.lower().endswith(".ico"):
+            with Image.open(icon_source_path) as img:
+                rgba = img.convert("RGBA").resize((96, 96), Image.Resampling.LANCZOS)
+                buf = BytesIO()
+                rgba.save(buf, format="PNG")
+                return base64.b64encode(buf.getvalue()).decode("utf-8")
+
+        large, small = win32gui.ExtractIconEx(icon_source_path, icon_index, 1)
         hicon = large[0] if large else (small[0] if small else None)
         if not hicon:
             return ""
@@ -93,6 +99,7 @@ def scan_desktop_shortcuts() -> list[dict]:
     try:
         desktop_dirs = list({
             os.path.join(os.path.expanduser("~"), "Desktop"),
+            os.path.join(os.path.expanduser("~"), "OneDrive", "Desktop"),
             os.path.join(os.environ.get("PUBLIC", r"C:\Users\Public"), "Desktop"),
         })
 
@@ -101,7 +108,7 @@ def scan_desktop_shortcuts() -> list[dict]:
         seen_clean_names = set()
 
         for d_dir in desktop_dirs:
-            if not os.path.exists(d_dir):
+            if not os.path.isdir(d_dir):
                 continue
             for fname in os.listdir(d_dir):
                 lower_f = fname.lower()
