@@ -1,5 +1,6 @@
 ﻿import os
 import re
+import shutil
 import base64
 from io import BytesIO
 import pythoncom
@@ -88,7 +89,6 @@ def extract_icon_base64(icon_source_path: str, icon_index: int = 0) -> str:
 
 
 def scan_game_install_folders(seen_names: set) -> list[dict]:
-    """Steam, Riot Games, Epic Games, 일반 Games 폴더의 실제 게임 실행 파일을 탐색합니다."""
     found = []
     candidate_bases = []
     for drive in ("C:", "D:", "E:", "F:"):
@@ -125,7 +125,6 @@ def scan_game_install_folders(seen_names: set) -> list[dict]:
 
                 best_exe = ""
                 best_size = 0
-                # 게임 폴더 루트 및 1단계 하위 폴더에서 가장 큰 메인 실행 파일(.exe) 선택
                 for root, dirs, files in os.walk(folder_path):
                     depth = root[len(folder_path):].count(os.sep)
                     if depth > 2:
@@ -230,7 +229,6 @@ def scan_desktop_shortcuts() -> list[dict]:
                         "icon_b64": icon_b64,
                     })
 
-        # 실제 게임 설치 폴더(Steam, Riot, Epic, Games 등) 추가 탐색
         scanned_items.extend(scan_game_install_folders(seen_clean_names))
         return scanned_items
     finally:
@@ -239,7 +237,6 @@ def scan_desktop_shortcuts() -> list[dict]:
 
 def organize_desktop_shortcuts(games: list[dict], folder_name: str = "🎮 게임 모음") -> tuple[int, list[dict]]:
     """바탕화면에 있는 게임 바로가기(.lnk, .url)를 지정 폴더로 이동하고 게임 경로를 갱신합니다."""
-    import shutil
     user_home = os.path.expanduser("~")
     desktop_candidates = [
         os.path.join(user_home, "OneDrive", "Desktop"),
@@ -272,7 +269,6 @@ def organize_desktop_shortcuts(games: list[dict], folder_name: str = "🎮 게�
 
 def restore_desktop_shortcuts(games: list[dict], folder_name: str = "🎮 게임 모음") -> tuple[int, list[dict]]:
     """'🎮 게임 모음' 폴더로 옮겨진 바로가기를 다시 원래 바탕화면으로 복원합니다."""
-    import shutil
     user_home = os.path.expanduser("~")
     desktop_candidates = [
         os.path.join(user_home, "OneDrive", "Desktop"),
