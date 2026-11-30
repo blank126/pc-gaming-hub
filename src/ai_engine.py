@@ -1,4 +1,4 @@
-import os
+﻿import os
 import json
 import time
 from dotenv import load_dotenv
@@ -15,7 +15,7 @@ def get_candidate_models() -> list[str]:
     candidates = []
     try:
         models = [m.name.replace("models/", "") for m in client.models.list()]
-        for preferred in ["gemini-3.8-flash", "gemini-3.0-flash", "gemini-2.5-flash", "gemini-3.8-flash-lite"]:
+        for preferred in ["gemini-3.8-flash", "gemini-3.0-flash", "gemini-3.0-flash", "gemini-3.8-flash-lite"]:
             if preferred in models:
                 candidates.append(preferred)
         for m in models:
