@@ -32,3 +32,29 @@ flowchart LR
     E --> F[Gaming Hub UI 및 바탕화면 정리]
     U[자연어 입력] --> G{AI Agent<br/>Tool Calling}
     G --> H[보유 게임 조회 / 즉시 실행]
+
+    ---
+
+## 4. 설치 및 실행 방법
+
+1. 저장소 클론 및 가상환경 활성화 후 패키지 설치: `pip install -r requirements.txt`
+2. 프로젝트 루트에 `.env` 파일을 생성하고 `GEMINI_API_KEY` 입력
+3. 실행: `streamlit run app.py` (또는 `setup_for_friend.bat` 실행)
+
+---
+
+## 5. 실행 결과 및 테스트 화면
+
+### ① 메인 라이브러리 및 장르 필터/정렬 화면
+![메인 화면](assets/image.png)
+
+### ② AI 게이밍 비서 추천 및 즉시 실행 시연
+![AI 비서 테스트](assets/image2.png)
+
+---
+
+## 6. 참고 및 활용 출처 명시
+* **AI 모델 및 SDK:** Google Gemini API (`google-genai` 공식 문서, Structured Outputs 및 Function Calling 가이드)
+* **UI 프레임워크:** Streamlit 공식 문서
+* **Windows 시스템 연동:** `pywin32` 공식 문서
+* **개발 보조 도구:** 코드 아키텍처 설계, CSS 스타일링 및 예외 처리 디버깅 과정에서 생성형 AI(Gemini)를 참고하여 직접 구현·검증했습니다.
