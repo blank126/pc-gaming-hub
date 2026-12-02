@@ -1,4 +1,4 @@
-# 🎮 Gaming Hub: AI 기반 PC 게임 자동 수집·정리 스마트 런처
+﻿# 🎮 Gaming Hub: AI 기반 PC 게임 자동 수집·정리 스마트 런처
 
 흩어져 있는 PC 게임(Steam, Epic Games, Riot Games, 단독 설치 게임 등)을 자동으로 탐지·분류하고, 바탕화면 아이콘 정리부터 자연어 기반 게임 추천 및 즉시 실행까지 지원하는 **Hybrid AI(Workflow + AI Agent) 데스크톱 런처**입니다.
 
