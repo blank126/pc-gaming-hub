@@ -9,14 +9,24 @@ st.set_page_config(page_title="Gaming Hub", page_icon="🎮", layout="wide", ini
 
 CACHE_FILE = "games_cache.json"
 
-ACCENT_GRADIENTS = [
-    "linear-gradient(135deg, #2b2d42 0%, #3a0ca3 100%)",
-    "linear-gradient(135deg, #1d3557 0%, #0077b6 100%)",
-    "linear-gradient(135deg, #2b193d 0%, #7209b7 100%)",
-    "linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%)",
-    "linear-gradient(135deg, #3d1e26 0%, #9b2226 100%)",
-    "linear-gradient(135deg, #232946 0%, #4361ee 100%)",
-]
+GENRE_THEMES = {
+    "MOBA": ("⚔️", "linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%)"),
+    "턴제": ("♟️", "linear-gradient(135deg, #134e4a 0%, #0f766e 100%)"),
+    "오픈월드": ("🧭", "linear-gradient(135deg, #3b0764 0%, #7e22ce 100%)"),
+    "슈팅": ("🎯", "linear-gradient(135deg, #4c0519 0%, #be123c 100%)"),
+    "배틀로얄": ("🏆", "linear-gradient(135deg, #172554 0%, #1d4ed8 100%)"),
+    "전략": ("🏰", "linear-gradient(135deg, #422006 0%, #b45309 100%)"),
+    "로그라이크": ("🔥", "linear-gradient(135deg, #450a0a 0%, #b91c1c 100%)"),
+    "RPG": ("🗡️", "linear-gradient(135deg, #2e1065 0%, #6d28d9 100%)"),
+}
+DEFAULT_THEME = ("🎮", "linear-gradient(135deg, #1e293b 0%, #334155 100%)")
+
+
+def get_genre_visual(genre: str) -> tuple[str, str]:
+    for key, visual in GENRE_THEMES.items():
+        if key.lower() in genre.lower():
+            return visual
+    return DEFAULT_THEME
 
 
 def load_cached_games() -> list[dict]:
@@ -92,33 +102,45 @@ st.markdown("""
     }
     div[data-testid="stVerticalBlockBorderWrapper"]:hover {
         transform: translateY(-4px);
-        border-color: rgba(139, 92, 246, 0.6) !important;
-        box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.5) !important;
+        border-color: rgba(139, 92, 246, 0.65) !important;
+        box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.55) !important;
     }
-    .game-art-box {
-        height: 112px;
-        border-radius: 13px;
+    .casual-banner {
+        height: 108px;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
         position: relative;
         overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .game-icon-img {
-        width: 64px;
-        height: 64px;
-        border-radius: 14px;
-        object-fit: contain;
-        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45));
+    .casual-banner::after {
+        content: "";
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, transparent 70%);
+        border-radius: 50%;
     }
-    .game-monogram {
-        font-size: 2rem;
-        font-weight: 800;
-        color: rgba(255, 255, 255, 0.92);
-        letter-spacing: -0.02em;
-        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    .casual-symbol {
+        font-size: 2.6rem;
+        z-index: 1;
+        filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+    }
+    .ready-dot {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: #e2e8f0;
+        background: rgba(15, 23, 42, 0.45);
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
     }
     .game-title-text {
         font-size: 1.02rem;
@@ -127,17 +149,17 @@ st.markdown("""
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        margin-bottom: 4px;
+        margin-bottom: 6px;
         letter-spacing: -0.01em;
     }
     .game-genre-pill {
         display: inline-block;
-        font-size: 0.75rem;
+        font-size: 0.74rem;
         font-weight: 600;
         color: #c4b5fd;
         background: rgba(139, 92, 246, 0.18);
-        border: 1px solid rgba(139, 92, 246, 0.3);
-        padding: 2px 9px;
+        border: 1px solid rgba(139, 92, 246, 0.32);
+        padding: 2px 10px;
         border-radius: 999px;
         margin-bottom: 10px;
     }
@@ -160,8 +182,8 @@ st.markdown("""
         color: #ffffff !important;
         -webkit-text-fill-color: #ffffff !important;
     }
-    div.stButton > button:hover {
-        opacity: 0.92 !important;
+    div.stButton button:hover {
+        opacity: 0.9 !important;
     }
     div[data-baseweb="select"] > div {
         background-color: rgba(30, 41, 59, 0.85) !important;
@@ -230,7 +252,7 @@ with head_col3:
 if st.session_state.get("do_scan", False):
     with st.status("게임 라이브러리 업데이트 중...", expanded=True) as status:
         try:
-            st.write("1/3. 바탕화면 바로가기(.lnk, .url) 스캔 중...")
+            st.write("1/3. 바탕화면 및 설치 경로 스캔 중...")
             scanned = scan_desktop_shortcuts()
             st.write(f"2/3. 항목 {len(scanned)}개 발견 — AI 게임 분류 중...")
             classified = deduplicate_games(run_classification_workflow(scanned))
@@ -276,27 +298,21 @@ if games_list:
         for idx, game in enumerate(filtered_games[row_start:row_start + cols_per_row]):
             with cols[idx]:
                 with st.container(border=True):
-                    grad = ACCENT_GRADIENTS[(row_start + idx) % len(ACCENT_GRADIENTS)]
-                    icon_b64 = game.get("icon_b64", "")
                     title_str = game.get("title", "Unknown")
                     genre_str = game.get("genre", "게임")
                     summary_str = game.get("summary", "")
-
-                    if icon_b64:
-                        art_inner = f'<img src="data:image/png;base64,{icon_b64}" class="game-icon-img" />'
-                    else:
-                        initials = "".join([w[0] for w in title_str.split()[:2]]).upper() or title_str[:2].upper()
-                        art_inner = f'<div class="game-monogram">{initials}</div>'
+                    symbol, grad = get_genre_visual(genre_str)
 
                     st.markdown(f"""
-                    <div class="game-art-box" style="background:{grad};" title="{summary_str}">
-                        {art_inner}
+                    <div class="casual-banner" style="background:{grad};" title="{summary_str}">
+                        <span class="ready-dot">INSTALLED</span>
+                        <div class="casual-symbol">{symbol}</div>
                     </div>
                     <div class="game-title-text" title="{title_str}">{title_str}</div>
                     <div class="game-genre-pill">{genre_str}</div>
                     """, unsafe_allow_html=True)
 
-                    if st.button("▶ 실행", key=f"launch_{row_start}_{idx}_{title_str}"):
+                    if st.button("▶ 실행", key=f"launch_{row_start}_{idx}_{title_str}", use_container_width=True):
                         ok, msg = launch_game(game["shortcut_path"])
                         if ok:
                             st.toast(f"🚀 {title_str} 실행 중...")
@@ -325,7 +341,3 @@ if user_prompt:
             if launched:
                 st.toast(f"🎮 {launched} 게임을 실행했습니다!")
     st.session_state.chat_history.append({"role": "assistant", "content": reply})
-
-
-
-
