@@ -24,18 +24,11 @@
 ## 3. 시스템 처리 흐름도
 
 ```mermaid
-flowchart TD
-    A[사용자 실행 / 새 게임 자동 스캔] --> B[로컬 시스템 통합 스캔<br/>바탕화면 · 시작 메뉴 · 설치 폴더]
-    B --> C[Win32 COM & .url 파싱<br/>실행 대상 경로 추출]
-    C --> D{AI Workflow<br/>Gemini Structured Output}
-    D -->|유틸리티/순수 런처| E[필터링 제외]
-    D -->|실제 게임 판별| F[한국어 정식 명칭 통일 · 장르 분류 · 중복 병합]
-    F --> G[(games_cache.json 저장)]
-    G --> H[Gaming Hub UI 렌더링<br/>캐주얼 장르 배너 · 필터/정렬 · 바탕화면 정리]
-
-    U[사용자 자연어 입력<br/>AI 게이밍 비서] --> I{AI Agent<br/>Gemini Function Calling}
-    I -->|보유 게임 조회 필요| J[Tool: get_my_installed_games]
-    I -->|게임 실행 요청| K[Tool: execute_game_by_title]
-    J --> I
-    K --> L[Windows 프로세스 즉시 실행]
-    I --> M[최종 응답 및 실행 알림 출력]
+flowchart LR
+    A[자동 스캔 시작] --> B[바탕화면·시작메뉴·설치폴더 스캔]
+    B --> C{AI Workflow<br/>Structured Output}
+    C -->|유틸리티| D[제외]
+    C -->|실제 게임| E[명칭 통일·장르 분류]
+    E --> F[Gaming Hub UI 및 바탕화면 정리]
+    U[자연어 입력] --> G{AI Agent<br/>Tool Calling}
+    G --> H[보유 게임 조회 / 즉시 실행]
