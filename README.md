@@ -32,7 +32,7 @@ flowchart LR
     E --> F[Gaming Hub UI 및 바탕화면 정리]
     U[자연어 입력] --> G{AI Agent<br/>Tool Calling}
     G --> H[보유 게임 조회 / 즉시 실행]
-
+```
     ---
 
 ## 4. 설치 및 실행 방법
